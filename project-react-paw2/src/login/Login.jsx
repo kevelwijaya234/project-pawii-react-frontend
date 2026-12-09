@@ -2,13 +2,17 @@ import React, { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import loginSchema from "./schemas/Login-schema";
+import http from "../utils/http";
+import { useNavigate } from "react-router";
 
 const Login = () => {
-  const [isSubmit, setISubmit] = useState(false);
+  const navigate = useNavigate();
 
+  const [isSubmit, setISubmit] = useState(false);
   const {
     register: login,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
@@ -16,12 +20,25 @@ const Login = () => {
 
   const onSubmit = async (data) => {
     setISubmit(true);
-
     console.log(data);
+    try {
+      const response = await http.post("/login", data);
 
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+      if (response.status === 200) {
+        console.log("User berhasil login:", response.data);
+        navigate("/");
+      }
+    } catch (error) {
+      const apiErrors = error.response?.data?.errors;
 
-    setISubmit(false);
+      if (apiErrors) {
+        for (const key in apiErrors) {
+          setError(key, { type: "manual", message: apiErrors[key] });
+        }
+      }
+    } finally {
+      setISubmit(false);
+    }
   };
 
   return (

@@ -4,10 +4,12 @@ import { useForm } from "react-hook-form";
 import registerSchema from "./schemas/Register-schema";
 import http from "../utils/http";
 import { email } from "zod";
+import { useNavigate } from "react-router";
 
 const Register = () => {
-  const [isSubmit, setISubmit] = useState(false);
+  const navigate = useNavigate();
 
+  const [isSubmit, setISubmit] = useState(false);
   const {
     register,
     handleSubmit,
@@ -20,30 +22,24 @@ const Register = () => {
   const onSubmit = async (data) => {
     setISubmit(true);
     console.log(data);
-      try{
-        const response = await http.post("/sign-up", {
-          username : data.username,
-          email : data.email,
-          password : data.password
-      })
-      console.log(response.data)
-      }
-      catch(error){
-        console.log(error)
+    try {
+      const response = await http.post("/sign-up", data);
 
-        const apiErrors = error.response?.data?.errors
-          if(apiErrors){
-            for (const field in apiErrors){
-              setError(field,{
-                message : apiErrors[field]
-              })
-            }
-          }
+      if (response.status === 201) {
+        console.log("User berhasil dibuat:", response.data);
+        navigate("/login");
       }
-      finally{
-        setISubmit(false);
+    } catch (error) {
+      const apiErrors = error.response?.data?.errors;
+
+      if (apiErrors) {
+        for (const key in apiErrors) {
+          setError(key, { type: "manual", message: apiErrors[key] });
+        }
       }
-    
+    } finally {
+      setISubmit(false);
+    }
   };
 
   return (
