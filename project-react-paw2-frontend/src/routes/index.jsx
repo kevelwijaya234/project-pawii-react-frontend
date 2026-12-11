@@ -1,7 +1,25 @@
 import { createBrowserRouter } from "react-router";
 import PublicLayout from "../layouts/PublicLayouts";
+import ProtectedLayout from "../layouts/ProtectedLayout";
 
 const router = createBrowserRouter([
+  {
+    path: "/home",
+    Component: ProtectedLayout,
+    children: [
+        {
+        index: true,
+        lazy: async () => {
+          const module = await import("../pages/Home.jsx");
+          
+          return { 
+            Component: module.default 
+          };
+        },
+      },
+    ],
+  },
+  
   {
     path: "/",
     Component: PublicLayout,
@@ -9,7 +27,8 @@ const router = createBrowserRouter([
       {
         index: true,
         lazy: async () => {
-          const module = await import("../pages/Home.jsx");
+          const module = await import("../login/Login.jsx");
+          
           return { Component: module.default };
         },
       },

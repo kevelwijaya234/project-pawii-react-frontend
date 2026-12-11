@@ -22,11 +22,14 @@ const Login = () => {
     setISubmit(true);
     console.log(data);
     try {
-      const response = await http.post("/login", data);
-
+      const response = await http.post("/login", {
+        email: data.email,
+        password: data.password,
+      })
       if (response.status === 200) {
-        console.log("User berhasil login:", response.data);
-        navigate("/");
+        localStorage.setItem("paw2-auth-token", response.email && response.password);
+        
+        navigate("/home");
       }
     } catch (error) {
       const apiErrors = error.response?.data?.errors;
