@@ -25,11 +25,10 @@ const Login = () => {
       const response = await http.post("/login", {
         email: data.email,
         password: data.password,
-      })
+      });
       if (response.status === 200) {
         localStorage.setItem("paw2-auth-token", response.data?.data?.access_token);
         localStorage.setItem("paw2-auth-user", JSON.stringify(response.data?.data?.user));
-        
         navigate("/home");
       }
     } catch (error) {
@@ -37,7 +36,10 @@ const Login = () => {
 
       if (apiErrors) {
         for (const key in apiErrors) {
-          setError(key, { type: "manual", message: apiErrors[key] });
+          setError(key, {
+            type: "manual",
+            message: Array.isArray(apiErrors[key]) ? apiErrors[key][0] : apiErrors[key],
+          });
         }
       }
     } finally {
