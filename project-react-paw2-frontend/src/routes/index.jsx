@@ -1,36 +1,67 @@
-import { createBrowserRouter, redirect } from "react-router";
-import PublicLayout from "../layouts/PublicLayouts";
+import { createBrowserRouter, Navigate, redirect } from "react-router";
+
 import ProtectedLayout from "../layouts/ProtectedLayout";
+import PublicLayout from "../layouts/PublicLayout";
 import http from "../utils/http";
+
+function clearSession() {
+  localStorage.removeItem("paw2-auth");
+  localStorage.removeItem("paw2-user");
+}
 
 const router = createBrowserRouter([
   {
     id: "root-user",
-    path: "/home",
-    Component: ProtectedLayout,
+    path: "/",
     loader: async () => {
-      const token = localStorage.getItem("paw2-auth-token");
-      const userString = localStorage.getItem("paw2-auth-user");
+      const token = localStorage.getItem("paw2-auth");
 
-      if (!token || !userString) {
-        return redirect("/login");
+      if (!token) {
+        throw redirect("/");
       }
+
+      const storedUser = localStorage.getItem("paw2-user");
+      let currentUser = null;
 
       try {
-        const currentUser = JSON.parse(userString);
-        const response = await http.get("/fakultas");
-        const fakultas = response.data?.data ?? [];
-
-        return { currentUser, fakultas };
+        currentUser = storedUser ? JSON.parse(storedUser) : null;
       } catch {
-        return redirect("/login");
+        clearSession();
+        throw redirect("/");
       }
+
+      return { token, currentUser };
     },
+    Component: ProtectedLayout,
     children: [
       {
-        index: true,
+        path: "/home",
+        loader: async () => {
+          if (!localStorage.getItem("paw2-auth")) {
+            throw redirect("/");
+          }
+
+          try {
+            const response = await http.get("/fakultas");
+            const data = response.data.data;
+
+            if (!Array.isArray(data?.items)) {
+              throw new Error("Format response fakultas harus memiliki data.items berupa array.");
+            }
+
+            return data;
+          } catch (error) {
+            if (error.response?.status === 401) {
+              clearSession();
+              throw redirect("/");
+            }
+
+            throw error;
+          }
+        },
         lazy: async () => {
-          const module = await import("../pages/Home.jsx");
+          const module = await import("../pages/Home");
+
           return { Component: module.default };
         },
       },
@@ -43,28 +74,28 @@ const router = createBrowserRouter([
       {
         index: true,
         lazy: async () => {
-          const module = await import("../login/Login.jsx");
+          const module = await import("../pages/login/Login");
+
           return { Component: module.default };
         },
       },
       {
-        path: "about",
+        path: "/login",
+        element: <Navigate to="/" replace />,
+      },
+      {
+        path: "/about",
         lazy: async () => {
-          const module = await import("../pages/About.jsx");
+          const module = await import("../pages/about/About");
+
           return { Component: module.default };
         },
       },
       {
-        path: "register",
+        path: "/register",
         lazy: async () => {
-          const module = await import("../register/Register.jsx");
-          return { Component: module.default };
-        },
-      },
-      {
-        path: "login",
-        lazy: async () => {
-          const module = await import("../login/Login.jsx");
+          const module = await import("../pages/register/Register");
+
           return { Component: module.default };
         },
       },
